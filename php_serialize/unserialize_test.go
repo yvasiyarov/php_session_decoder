@@ -2,6 +2,7 @@ package php_serialize
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -511,5 +512,15 @@ func TestDecodeSplArraySerialized(t *testing.T) {
 	arrayProperties, ok := array.properties.(PhpArray)
 	if !ok || arrayProperties == nil {
 		t.Errorf("SplArray.properties expected: empty PhpArray, got %v", array.properties)
+	}
+}
+
+func TestReadLenOverflow(t *testing.T) {
+	for _, raw := range []string{"10737418241", "9223372036854775808"} {
+		decoder := NewUnSerializer("")
+		decoder.SetReader(strings.NewReader(":" + raw + ":"))
+		if n := decoder.readLen(); n != 0 || decoder.lastErr == nil {
+			t.Errorf("readLen(%s) = %d, %v; want zero and an error", raw, n, decoder.lastErr)
+		}
 	}
 }
